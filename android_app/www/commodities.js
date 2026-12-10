@@ -52,48 +52,56 @@
     const hosts = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
     let lastErr;
     for (const host of hosts) {
-      const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 15000);
-      try {
-        const url = `https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1d`;
-        const r = await fetch(url, { signal: ctl.signal });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const j = await r.json();
-        const res = j && j.chart && j.chart.result && j.chart.result[0];
-        if (!res || !res.timestamp || !res.indicators || !res.indicators.quote || !res.indicators.quote[0]) {
-          throw new Error("empty chart payload");
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), 15000);
+        try {
+          const url = `https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1d`;
+          const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0" } });
+          if (r.status === 429 && attempt < 2) {
+            clearTimeout(to);
+            await sleep(1500 * (attempt + 1));
+            continue;
+          }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const j = await r.json();
+          const res = j && j.chart && j.chart.result && j.chart.result[0];
+          if (!res || !res.timestamp || !res.indicators || !res.indicators.quote || !res.indicators.quote[0]) {
+            throw new Error("empty chart payload");
+          }
+          const ts = res.timestamp;
+          const q = res.indicators.quote[0];
+          const mp = new Map();
+          for (let i = 0; i < ts.length; i++) {
+            const cl = q.close[i];
+            if (cl == null || !(cl > 0)) continue;
+            const d = dkey(ts[i] * 1000);
+            mp.set(d, {
+              c: cl,
+              o: q.open[i] > 0 ? q.open[i] : cl,
+              h: q.high[i] > 0 ? q.high[i] : cl,
+              l: q.low[i] > 0 ? q.low[i] : cl,
+              v: q.volume[i] > 0 ? q.volume[i] : 0,
+            });
+          }
+          const arr = [...mp.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          const meta = res.meta || {};
+          return {
+            t: arr.map((x) => x[0]),
+            o: arr.map((x) => x[1].o),
+            h: arr.map((x) => x[1].h),
+            l: arr.map((x) => x[1].l),
+            c: arr.map((x) => x[1].c),
+            v: arr.map((x) => x[1].v),
+            livePx: meta.regularMarketPrice > 0 ? meta.regularMarketPrice : arr[arr.length - 1][1].c,
+            prevClose: meta.chartPreviousClose > 0 ? meta.chartPreviousClose : (arr.length > 1 ? arr[arr.length - 2][1].c : null),
+          };
+        } catch (e) {
+          lastErr = e;
+          break;
+        } finally {
+          clearTimeout(to);
         }
-        const ts = res.timestamp;
-        const q = res.indicators.quote[0];
-        const mp = new Map();
-        for (let i = 0; i < ts.length; i++) {
-          const cl = q.close[i];
-          if (cl == null || !(cl > 0)) continue;
-          const d = dkey(ts[i] * 1000);
-          mp.set(d, {
-            c: cl,
-            o: q.open[i] > 0 ? q.open[i] : cl,
-            h: q.high[i] > 0 ? q.high[i] : cl,
-            l: q.low[i] > 0 ? q.low[i] : cl,
-            v: q.volume[i] > 0 ? q.volume[i] : 0,
-          });
-        }
-        const arr = [...mp.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-        const meta = res.meta || {};
-        return {
-          t: arr.map((x) => x[0]),
-          o: arr.map((x) => x[1].o),
-          h: arr.map((x) => x[1].h),
-          l: arr.map((x) => x[1].l),
-          c: arr.map((x) => x[1].c),
-          v: arr.map((x) => x[1].v),
-          livePx: meta.regularMarketPrice > 0 ? meta.regularMarketPrice : arr[arr.length - 1][1].c,
-          prevClose: meta.chartPreviousClose > 0 ? meta.chartPreviousClose : (arr.length > 1 ? arr[arr.length - 2][1].c : null),
-        };
-      } catch (e) {
-        lastErr = e;
-      } finally {
-        clearTimeout(to);
       }
     }
     throw lastErr || new Error("Yahoo fetch failed");
@@ -326,7 +334,7 @@
       const q = UNIVERSE.slice();
       const loaded = [];
       let done = 0;
-      await Promise.all([0, 1, 2].map(async () => {
+      await Promise.all([0, 1].map(async () => {
         while (q.length) {
           const item = q.shift();
           try {
@@ -337,7 +345,7 @@
           }
           state.status = `Loaded ${++done}/${UNIVERSE.length} commodities…`;
           notify();
-          await sleep(100);
+          await sleep(350);
         }
       }));
 

@@ -8,7 +8,6 @@ const CFG = {
 };
 const UI = {
   tab: "psx",
-  view: "auto",
   chip: "all",
   q: "",
   sortK: "score",
@@ -214,7 +213,7 @@ function commandBar() {
     const sc = comp && comp.score != null ? comp.score.toFixed(1) + "/100" : "–";
     $("#cb_idx").innerHTML = `<b>CRYPTO REGIME</b> ${sc} <span class="tag">${z}</span>`;
     $("#cb_ses").innerHTML = `<span class="up">● 24/7 Market</span>`;
-    $("#cb_cnt").innerHTML = `<span class="pill up">BUY ${c.buy}</span><span class="pill">WATCH ${c.watch}</span><span class="pill dn">AVOID ${c.exit}</span>`;
+    $("#cb_cnt").innerHTML = `<span class="pill up" data-chip="buy" style="cursor:pointer">BUY ${c.buy}</span><span class="pill" data-chip="buy" style="cursor:pointer">WATCH ${c.watch}</span><span class="pill dn" data-chip="sell" style="cursor:pointer">AVOID ${c.exit}</span>`;
     $("#cb_ref").textContent = cm.lastRef ? `Last refresh ${new Date(cm.lastRef).toLocaleTimeString()}` : "Not scanned yet";
     $("#stale").hidden = true;
     return;
@@ -225,7 +224,7 @@ function commandBar() {
     const ix = km.commIdx;
     $("#cb_idx").innerHTML = `<b>COMMODITIES</b> <span class="tag">${ix ? ix.state : "–"}</span> ${km.dxy ? `<span class="muted">DXY ${n2(km.dxy.px)} (${pctTxt(km.dxy.chg20d)} 20d)</span>` : ""}${km.fxUsdPkr ? ` <span class="muted">· USD/PKR ${n1(km.fxUsdPkr)}</span>` : ""}`;
     $("#cb_ses").innerHTML = `<span class="up">● Global Futures</span>`;
-    $("#cb_cnt").innerHTML = `<span class="pill up">BUY ${c.buy}</span><span class="pill">WATCH ${c.watch}</span><span class="pill dn">AVOID ${c.exit}</span>`;
+    $("#cb_cnt").innerHTML = `<span class="pill up" data-chip="buy" style="cursor:pointer">BUY ${c.buy}</span><span class="pill" data-chip="buy" style="cursor:pointer">WATCH ${c.watch}</span><span class="pill dn" data-chip="sell" style="cursor:pointer">AVOID ${c.exit}</span>`;
     $("#cb_ref").textContent = km.lastRef ? `Last refresh ${new Date(km.lastRef).toLocaleTimeString()}` : "Not scanned yet";
     $("#stale").hidden = true;
     return;
@@ -234,7 +233,7 @@ function commandBar() {
   const d = IX && IX.det, L = IX ? IX.L[IX.L.length - 1] : null, ses = sessionState();
   $("#cb_idx").innerHTML = `<b>KSE-100</b> ${L ? n0(L) : "–"} <span class="${sgnCls(IX && IX.day)}">${IX && IX.day != null ? pctTxt(IX.day, 2) : ""}</span> <span class="tag">${IX ? IX.state : "–"}</span> ${d ? `<span class="muted">daily RSI ${n0(d.dr)} · weekly RSI ${n0(d.wr)}</span>` : ""}`;
   $("#cb_ses").innerHTML = `<span class="${ses.live ? "up" : "muted"}">● ${ses.label}</span>`;
-  $("#cb_cnt").innerHTML = `<span class="pill up">BUY ${c.buy}</span><span class="pill">WATCH ${c.watch}</span><span class="pill">HOLD ${c.hold}</span><span class="pill dn">EXIT/SELL ${c.exit}</span>`;
+  $("#cb_cnt").innerHTML = `<span class="pill up" data-chip="buy" style="cursor:pointer">BUY ${c.buy}</span><span class="pill" data-chip="buy" style="cursor:pointer">WATCH ${c.watch}</span><span class="pill" data-chip="held" style="cursor:pointer">HOLD ${c.hold}</span><span class="pill dn" data-chip="sell" style="cursor:pointer">EXIT/SELL ${c.exit}</span>`;
   $("#cb_ref").textContent = lastRef ? `Last refresh ${new Date(lastRef).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi" })} PKT` : "Not refreshed yet";
   const iv = (+$("#iv").value || 5) * 60e3, stale = lastRef && Date.now() - lastRef > 2 * iv && $("#au").checked;
   $("#stale").hidden = !(stale || (lastRef && !ses.live));
@@ -257,72 +256,6 @@ function calcUnits(cap, E, stop, sizeFactor) {
   return Math.max(0, Math.min(byRisk, byCap));
 }
 
-function isCardView() {
-  if (UI.view === "cards") return true;
-  if (UI.view === "table") return false;
-  return typeof window !== "undefined" && window.innerWidth <= 760;
-}
-
-function updateViewToggle() {
-  const btn = $("#view_tgl");
-  if (!btn) return;
-  const cardMode = isCardView();
-  btn.textContent = cardMode ? "Table view" : "Card view";
-}
-
-function renderCards(items, cap) {
-  let regCard = "";
-  if (UI.tab === "psx" && IX) {
-    const zCls = IX.state === "BULL" ? "up" : IX.state === "WEAK" ? "dn" : "";
-    regCard = `<div class="mcard idx" data-s="KSE100" tabindex="0" role="button">
-      <div class="mcard-head"><div><div class="mcard-sym">KSE-100</div><div class="mcard-sub">Index · ${IX.det ? IX.det.pts + "/8 checks" : "–"} · RSI ${n0(IX.det && IX.det.dr)}</div></div><span class="pill ${zCls}">MARKET ${IX.state}</span></div>
-      <div class="mcard-metrics"><div class="mcard-m"><span class="k">Level</span><span class="v">${n0(IX.L[IX.L.length - 1])}</span></div><div class="mcard-m"><span class="k">Day %</span><span class="v ${sgnCls(IX.day)}">${pctTxt(IX.day)}</span></div><div class="mcard-m"><span class="k">20d %</span><span class="v ${sgnCls(IX.r20)}">${pctTxt(IX.r20 * 100)}</span></div><div class="mcard-m"><span class="k">Breadth</span><span class="v">${n0(IX.breadth * 100)}%</span></div></div>
-    </div>`;
-  } else if (UI.tab === "crypto" && window.CryptoMarket && window.CryptoMarket.regime) {
-    const comp = window.CryptoMarket.regime.composite;
-    const zCls = comp.zone === "RISK_ON" ? "up" : comp.zone === "RISK_OFF" ? "dn" : "";
-    regCard = `<div class="mcard idx" data-s="CRYPTO_REGIME" tabindex="0" role="button">
-      <div class="mcard-head"><div><div class="mcard-sym">CRYPTO REGIME</div><div class="mcard-sub">6-Component Analyzer (tap for breakdown)</div></div><span class="pill ${zCls}">${comp.zone}</span></div>
-      <div class="mcard-metrics"><div class="mcard-m"><span class="k">Score</span><span class="v">${comp.score != null ? comp.score.toFixed(1) : "–"}/100</span></div><div class="mcard-m"><span class="k">Active</span><span class="v">${comp.availableCount}/6</span></div></div>
-    </div>`;
-  } else if (UI.tab === "commodities" && window.CommoditiesMarket && window.CommoditiesMarket.commIdx) {
-    const ix = window.CommoditiesMarket.commIdx;
-    const zCls = ix.state === "BULL" ? "up" : ix.state === "WEAK" ? "dn" : "";
-    regCard = `<div class="mcard idx" data-s="COMM_REGIME" tabindex="0" role="button">
-      <div class="mcard-head"><div><div class="mcard-sym">COMMODITIES</div><div class="mcard-sub">Macro Regime (tap for details)</div></div><span class="pill ${zCls}">MACRO ${ix.state}</span></div>
-      <div class="mcard-metrics"><div class="mcard-m"><span class="k">20d %</span><span class="v ${sgnCls(ix.r20)}">${pctTxt(ix.r20 * 100)}</span></div><div class="mcard-m"><span class="k">&gt;50DMA</span><span class="v">${n0(ix.breadth50 * 100)}%</span></div></div>
-    </div>`;
-  }
-
-  const ccy = UI.tab === "psx" ? "" : "$";
-  const cardsHtml = items.map(({ r, D }) => {
-    const L = r.lvl || {}, buy = isBuy(r), E = buy && L.E ? L.E : null;
-    const cc = isBuy(r) ? "up" : isSell(r) ? "dn" : "";
-    const sub = UI.tab === "commodities" ? `${esc2(r.name)} · ${esc2(D.sector)}` : (esc2(D.sector) || "–");
-    const staleWarn = r.dq && (!r.dq.ok || r.dq.stale) ? ` <span class="badge-warn">!</span>` : "";
-    const lvlLine = E ? `<div class="mcard-lvl">Entry <b>${ccy}${fmtPx(E)}</b> · Stop <span class="dn">${ccy}${fmtPx(L.stop)}</span> · Target <span class="up">${ccy}${fmtPx(L.target)}</span></div>` : "";
-    return `<div class="mcard ${r.star ? "top" : ""}${r.held ? " held" : ""}" data-s="${r.sym}" tabindex="0" role="button">
-      <div class="mcard-head">
-        <div><div class="mcard-sym">${r.star ? "⭐ " : ""}${r.held ? "● " : ""}${esc2(r.sym)}${staleWarn}</div><div class="mcard-sub">${sub}</div></div>
-        <span class="pill ${cc}">${esc2(r.call)}</span>
-      </div>
-      <div class="mcard-metrics">
-        <div class="mcard-m"><span class="k">Price</span><span class="v">${ccy}${fmtPx(r.price)}</span></div>
-        <div class="mcard-m"><span class="k">Day %</span><span class="v ${sgnCls(r.day)}">${pctTxt(r.day)}</span></div>
-        <div class="mcard-m"><span class="k">Score</span><span class="v">${r.score}</span></div>
-        <div class="mcard-m"><span class="k">RSI / ADX</span><span class="v">${n0(r.rsi)} / ${n0(r.adx)}</span></div>
-      </div>
-      ${lvlLine}
-      <div class="mcard-foot">
-        <span>Win <b class="${r.wr >= 0.5 ? "up" : "dn"}">${(r.wr * 100).toFixed(0)}%</b> · Edge <b class="${sgnCls(r.ev)}">${n2(r.ev)}R</b> (${r.n})</span>
-        <span>${r.plan && r.plan.short !== "–" ? `<b>${esc2(r.plan.short)}</b>` : r.type !== "–" ? `<span class="tag">${r.type}</span>` : "–"}</span>
-      </div>
-    </div>`;
-  }).join("");
-
-  return regCard + (cardsHtml || `<div class="mcard">No instruments match this filter.</div>`);
-}
-
 function draw() {
   const cols = getCols();
   $("#hd").innerHTML = cols.map((c) => {
@@ -334,17 +267,8 @@ function draw() {
   const all = activeRows();
   commandBar();
   chipsUI();
-  updateViewToggle();
-
-  const cardMode = isCardView();
-  const cardsEl = $("#cards"), wrapEl = $(".wrap");
-  if (cardsEl && wrapEl) {
-    cardsEl.hidden = !cardMode;
-    wrapEl.hidden = cardMode;
-  }
 
   if (!all.length) {
-    if (cardsEl && cardMode) cardsEl.innerHTML = `<div class="mcard">No data loaded yet for this tab. Tap <b>Scan now</b> to fetch market data.</div>`;
     $("#tb").innerHTML = `<tr><td colspan="${cols.length}" class="empty">No data loaded yet for this tab. Click <b>Scan now</b> to fetch market data.</td></tr>`;
     $("#cnt").textContent = "0 instruments";
     if (UI.tab === "psx" && typeof drawPortfolio === "function") drawPortfolio();
@@ -352,9 +276,6 @@ function draw() {
   }
 
   const { items, cap } = visible();
-  if (cardsEl && cardMode) {
-    cardsEl.innerHTML = renderCards(items, cap);
-  }
   let regimeRow = "";
   if (UI.tab === "psx" && IX) {
     const cells = ["IDX", "<b>KSE-100</b>", "Index", "–", n0(IX.L[IX.L.length - 1]), `<span class="${sgnCls(IX.day)}">${pctTxt(IX.day)}</span>`, n0(IX.det && IX.det.dr), "–", "–", "–", "1.00", "–", IX.det ? IX.det.pts + "/8" : "–", '<span class="tag">INDEX</span>', `<span class="${IX.state === "BULL" ? "up" : IX.state === "WEAK" ? "dn" : ""}"><b>MARKET ${IX.state}</b></span>`];
@@ -668,14 +589,6 @@ document.addEventListener("click", (e) => {
     draw();
     return;
   }
-  if (t.id === "view_tgl") {
-    UI.view = isCardView() ? "table" : "cards";
-    saveUI();
-    draw();
-    return;
-  }
-  const cardOrRow = t.closest && t.closest(".mcard[data-s]");
-  if (cardOrRow) { details(cardOrRow.dataset.s); return; }
   if (t.id === "drx" || t.id === "dr") { $("#dr").hidden = true; return; }
   if (t.id === "csv") { exportCSV(); return; }
   if (t.id === "mtd") { showMethod(); return; }

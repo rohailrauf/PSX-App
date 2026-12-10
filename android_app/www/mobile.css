@@ -99,9 +99,6 @@ body {
   main {
     padding: 8px 10px calc(96px + env(safe-area-inset-bottom));
   }
-  .cards {
-    grid-template-columns: 1fr;
-  }
   .wrap {
     max-height: none;
   }

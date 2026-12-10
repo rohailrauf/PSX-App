@@ -232,49 +232,56 @@ document.addEventListener("click",e=>{const tr=e.target.closest&&e.target.closes
 async function loadExtra(){const have=new Set(ALL.map(a=>a.sym));for(const h of HOLDINGS.items){if(have.has(h.sym))continue;try{ALL.push(analyse(h.sym,0,await history(h.sym),IX,true))}catch(e){DIAG.push("holding "+h.sym+": "+e.message)}}}
 async function refreshLight(){const slow=Date.now()-lastSlow>15*60e3;DIAG=DIAG.filter(x=>!/^(live)/.test(x)&&!(slow&&/^(screener|announcements)/.test(x)));
   await Promise.all([liveBoard(),...(slow?[fundamentals(),announcements(new Set(ALL.map(a=>a.sym)))]:[])]);if(slow)lastSlow=Date.now();rows=compute();banner();draw()}
+const isPsxTab=()=>typeof UI==="undefined"||UI.tab==="psx";
+const setPsxSt=(txt,isHtml)=>{if(!isPsxTab())return;if(isHtml)$("#st").innerHTML=txt;else $("#st").textContent=txt};
 async function scan(){if(busy)return;busy=true;$("#go").disabled=true;DIAG=[];
   try{
     // Stage 1: KSE-100 (about 100 stocks) — shown as soon as it loads
-    $("#st").textContent="Loading KSE-100 stocks…";
+    setPsxSt("Loading KSE-100 stocks…");
     LG("INFO","scan start: build "+BUILD);const u=await universe(100);LG("INFO","KSE-100 list: "+u.length+" stocks, first "+(u[0]||[""])[0]);const q=u.map(x=>[...x]),ld=[],seen=new Set(u.map(x=>x[0]));let done=0,fail=0;
     HOLDINGS.items.forEach(h=>{if(!seen.has(h.sym)){q.push([h.sym,0,true]);seen.add(h.sym)}});
     const total=q.length;
     await Promise.all([0,1,2].map(async()=>{while(q.length){const[s,mc,ex]=q.shift();try{ld.push({sym:s,mc,extra:!!ex,D:await history(s)})}catch(e){fail++;DIAG.push("history "+s+": "+e.message)}
-      $("#st").textContent=`Loaded ${++done}/${total} KSE-100 stocks…`;await sleep(300)}}));
+      setPsxSt(`Loaded ${++done}/${total} KSE-100 stocks…`);await sleep(300)}}));
     LG(ld.length<10?"ERROR":"INFO","KSE-100 history loaded: "+ld.length+" of "+total+" (failures: "+fail+")");if(ld.length<10)throw new Error("only "+ld.length+" of "+total+" KSE-100 stocks loaded. Press Diagnostics, then Copy log, and send me the log.");
     const ex=ld.filter(s=>!s.extra),off=await officialIndex();const top=ex.slice().sort((x,y)=>y.mc-x.mc).slice(0,100);
     IX=off?makeIndex(off.t,off.c,"official KSE-100 history",ex):(p=>makeIndex(p.dates,p.L,"proxy built from the 100 largest stocks (official index history not available)",top))(proxySeries(top));
     ALL=[];ld.forEach(s=>{try{ALL.push(analyse(s.sym,s.mc,s.D,IX,s.extra))}catch(e){fail++}});
-    $("#st").textContent="Checking live prices, fundamentals and announcements…";
+    setPsxSt("Checking live prices, fundamentals and announcements…");
     await Promise.all([liveBoard(),fundamentals(),announcements(new Set(ALL.map(a=>a.sym)))]);lastSlow=Date.now();
-    rows=compute();lastFull=Date.now();banner();draw();
-    $("#st").textContent=`KSE-100 shown: ${rows.length} stocks. Loading other PSX stocks in the background…`;
+    rows=compute();lastFull=Date.now();banner();if(isPsxTab())draw();
+    setPsxSt(`KSE-100 shown: ${rows.length} stocks. Loading other PSX stocks in the background…`);
     // Stage 2: rest of PSX, added to the same table as it loads
     let others=[];try{others=(await allUniverse()).filter(x=>!seen.has(x[0]))}catch(e){DIAG.push("full PSX list failed: "+e.message)}
     const pool=others.slice();let n2=0,f2=0;
     const worker=async()=>{while(pool.length){const[s,mc]=pool.shift();let D=null;
         for(let t=0;t<2&&!D;t++){try{D=await history(s)}catch(e){DIAG.push("history "+s+": "+e.message);await sleep(1500)}}
         if(!D){f2++;}else{try{ALL.push(analyse(s,mc,D,IX,false));seen.add(s);n2++}catch(e){f2++}}
-        if(n2%20===0&&n2>0){rows=compute();draw()}
-        $("#st").textContent=`KSE-100 shown. Other PSX stocks: ${n2} added, ${f2} skipped, ${pool.length} left…`;await sleep(250)}};
+        if(n2%20===0&&n2>0){rows=compute();if(isPsxTab())draw()}
+        setPsxSt(`KSE-100 shown. Other PSX stocks: ${n2} added, ${f2} skipped, ${pool.length} left…`);await sleep(250)}};
     await Promise.all([worker(),worker()]);
-    rows=compute();banner();draw();
-    $("#st").textContent=`Updated ${new Date().toLocaleString()} · ${rows.length} stocks (${others.length?n2+" of "+others.length+" other PSX stocks added":"no additional PSX stocks in the list (or the list failed, see log)"}${f2?`, ${f2} skipped`:""}) · ${rows.filter(r=>r.star).length} BUY calls`+(ANN.length?` · ${ANN.length} announcements read`:" · announcements unavailable (see Diagnostics)");
+    rows=compute();banner();if(isPsxTab())draw();
+    setPsxSt(`Updated ${new Date().toLocaleString()} · ${rows.length} stocks (${others.length?n2+" of "+others.length+" other PSX stocks added":"no additional PSX stocks in the list (or the list failed, see log)"}${f2?`, ${f2} skipped`:""}) · ${rows.filter(r=>r.star).length} BUY calls`+(ANN.length?` · ${ANN.length} announcements read`:" · announcements unavailable (see Diagnostics)"));
   }
-  catch(e){LG("ERROR","scan failed: "+e.message+" | "+String(e.stack||"").split("\n").slice(1,3).join(" / "));$("#st").innerHTML=`<span class="dn">Scan failed: ${esc(e.message)}. Open Diagnostics → Copy log and send it to me.</span>`}
+  catch(e){LG("ERROR","scan failed: "+e.message+" | "+String(e.stack||"").split("\n").slice(1,3).join(" / "));setPsxSt(`<span class="dn">Scan failed: ${esc(e.message)}. Open Diagnostics → Copy log and send it to me.</span>`,true)}
   sched();lastRef=Date.now();busy=false;$("#go").disabled=false}
 let nextAt=Infinity,lastRef=0;const sched=()=>{nextAt=$("#au").checked?Date.now()+(+$("#iv").value)*60e3:Infinity};
 function mktNote(){try{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value])),m=+p.hour*60+ +p.minute,wk=!["Sat","Sun"].includes(p.weekday);
   return wk&&m>=555&&m<=930?"PSX hours (approx. 09:15–15:30 PKT)":wk?"outside PSX hours: prices will not move":"weekend: prices will not move"}catch(e){return""}}
 async function tick(force){if(busy||!ALL.length)return;if(Date.now()-lastFull>6*3600e3)return scan();busy=true;
-  try{await refreshLight();lastRef=Date.now();const n=Object.keys(LIVE).length;$("#st").innerHTML=`Prices refreshed ${new Date().toLocaleTimeString()} · live prices ${n?n+" stocks":'<span class="dn">unavailable (see Diagnostics)</span>'} · ${rows.filter(r=>r.star).length} BUY calls`}
-  catch(e){$("#st").innerHTML=`<span class="dn">Refresh failed at ${new Date().toLocaleTimeString()}: ${esc(e.message)}. Will retry next cycle.</span>`}
+  try{await refreshLight();lastRef=Date.now();const n=Object.keys(LIVE).length;setPsxSt(`Prices refreshed ${new Date().toLocaleTimeString()} · live prices ${n?n+" stocks":'<span class="dn">unavailable (see Diagnostics)</span>'} · ${rows.filter(r=>r.star).length} BUY calls`,true)}
+  catch(e){setPsxSt(`<span class="dn">Refresh failed at ${new Date().toLocaleTimeString()}: ${esc(e.message)}. Will retry next cycle.</span>`,true)}
   sched();busy=false}
 function clock(){const left=nextAt-Date.now();if(left<=0&&!busy&&ALL.length)tick();
+  if(!isPsxTab()){$("#cd").textContent="";return}
   const mm=Math.max(0,Math.floor(left/60e3)),ss=Math.max(0,Math.floor(left%60e3/1000));
   $("#cd").textContent=(lastRef?"Last price refresh "+new Date(lastRef).toLocaleTimeString()+" · ":"")+(nextAt===Infinity?"auto-refresh off":busy?"refreshing…":`next in ${mm}:${String(ss).padStart(2,"0")}`)+" · "+mktNote()}
 $("#go").onclick=scan;$("#rf").onclick=()=>tick(true);$("#au").onchange=sched;$("#iv").onchange=sched;sched();setInterval(clock,1000);document.addEventListener("visibilitychange",clock);
-function showLog(){$("#dp").textContent=LOGS.length?LOGS.slice(-600).join("\n"):"Log is empty.";}
+function showLog(){
+  if(typeof UI!=="undefined"&&UI.tab==="crypto"&&window.CryptoMarket){const d=window.CryptoMarket.diag||[];$("#dp").textContent=d.length?d.join("\n"):"Crypto log is empty.";return}
+  if(typeof UI!=="undefined"&&UI.tab==="commodities"&&window.CommoditiesMarket){const d=window.CommoditiesMarket.diag||[];$("#dp").textContent=d.length?d.join("\n"):"Commodities log is empty.";return}
+  $("#dp").textContent=LOGS.length?LOGS.slice(-600).join("\n"):"Log is empty.";
+}
 async function connTest(){LG("INFO","=== connection test start (build "+BUILD+", ui.js "+(window.UI_OK?"loaded":"NOT loaded")+")");
   const steps=[["home page (token)",()=>req("/")],["KSE-100 index page",()=>req("/indices/KSE100")],["OGDC history",()=>req("/historical",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"symbol=OGDC"})],["screener",()=>req("/screener")]];
   for(const[n,fn]of steps){try{await fn();LG("INFO","test OK: "+n)}catch(e){LG("ERROR","test FAILED: "+n+": "+e.message)}}
