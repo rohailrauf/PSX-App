@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "PSX Trading Console",
+  "version": "3.0",
+  "description": "Multi-market trading console: PSX equities (KSE-100), Crypto (Binance + 6-component Regime Analyzer), and Commodities (Metals, Energy, Agriculture). Educational statistics, not financial advice.",
+  "permissions": ["declarativeNetRequest", "storage"],
+  "host_permissions": [
+    "https://dps.psx.com.pk/*",
+    "https://api.binance.com/*",
+    "https://fapi.binance.com/*",
+    "https://api.coingecko.com/*",
+    "https://query1.finance.yahoo.com/*",
+    "https://query2.finance.yahoo.com/*"
+  ],
+  "background": { "service_worker": "bg.js" },
+  "action": { "default_title": "Open PSX Console" },
+  "declarative_net_request": { "rule_resources": [ { "id": "hdr", "enabled": true, "path": "rules.json" } ] }
+}

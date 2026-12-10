@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PSX Trading Console</title><link rel="stylesheet" href="console.css"></head>
+<body>
+<header class="top">
+  <div class="row">
+    <span class="brand">Trading Console <span class="note">v3.0</span></span>
+    <nav class="tabs" id="market_tabs">
+      <button class="tab-btn active" data-tab="psx">PSX Equities</button>
+      <button class="tab-btn" data-tab="crypto">Crypto</button>
+      <button class="tab-btn" data-tab="commodities">Commodities</button>
+    </nav>
+    <span id="cb_idx"></span><span id="cb_ses"></span><span id="cb_cnt"></span>
+    <span id="cb_ref" class="muted"></span>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="go">Scan now</button>
+    <button id="rf" class="ghost">Refresh prices</button>
+    <label><input type="checkbox" id="au" checked> Auto-refresh</label>
+    <label>Every <select id="iv"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+    <label>Buy filter <select id="sg"><option value="strict">Strict</option><option value="balanced" selected>Balanced</option><option value="aggressive">Aggressive</option></select></label>
+    <label><span id="cap_lbl">Account (PKR)</span> <input type="number" id="cap" value="1000000" step="10000" style="width:130px"></label>
+    <input type="search" id="q" placeholder="Search symbol…">
+    <button id="csv" class="ghost">Export CSV</button>
+    <button id="mtd" class="ghost">Methodology</button>
+    <button id="stg" class="ghost">Settings</button>
+    <button id="dg" class="ghost">Diagnostics</button>
+    <span id="pf_btns"><button id="pb">Attach portfolio PDF</button> <button id="pc" class="ghost">Clear portfolio</button></span>
+    <input type="file" id="pf_in" accept=".pdf,application/pdf" hidden>
+    <select id="so" hidden><option value="score">Score</option></select>
+    <input type="checkbox" id="mo" hidden>
+  </div>
+  <div id="chips" class="chips"></div>
+  <div id="stale" hidden></div>
+</header>
+<div id="st">Starting…</div>
+<div id="cd" class="note" style="margin:4px 14px 0"></div>
+<details class="panel"><summary>Engine notes and banner</summary><div id="rg" class="card"></div></details>
+<div id="dpb" style="margin:8px 14px"><button id="lt">Run connection test</button> <button id="lcp" class="ghost">Copy log</button> <button id="ldl" class="ghost">Download log</button> <button id="lclr" class="ghost">Clear</button> <span id="build" class="note"></span></div>
+<pre id="dp" hidden style="margin:0 14px 8px;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px"></pre>
+<main>
+  <div id="pf" class="card"></div>
+  <p id="cnt"></p>
+  <div class="wrap"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="note">Win prob, edge and scenarios are statistics from past daily data. They are not predictions or financial advice.</p>
+</main>
+
+<div id="dr" hidden><div class="panel-box"><button id="drx" class="closeX">Close</button><div id="dr-body"></div></div></div>
+<div id="me" hidden><div class="panel-box"><button id="mex" class="closeX">Close</button>
+<h2>Methodology and formulas</h2>
+<ul>
+<li><b>Market state (KSE-100):</b> the index is built from its own daily and weekly data. Eight checks: 4 on daily (price vs 50-day, 20 over 50-day, price vs 200-day, RSI above 50) and 4 on weekly (price vs 20-week, 10-week over 20-week, price vs 40-week, weekly RSI above 50). 6+ = BULL, 4–5 = NEUTRAL, 3 or fewer = WEAK. The market state is information only: it does not block or resize buy calls. Use RS vs idx % to see whether a stock is beating the index.</li>
+<li><b>Score (0–100):</b> momentum rank 25 + trend 15 + edge 30 + live setup 10 + RSI 5 + strength vs index 15.</li>
+<li><b>Corr idx:</b> correlation of daily returns with the KSE-100 over the last 120 trading days (1 = moves in lockstep, 0 = unrelated).</li>
+<li><b>RS vs idx %:</b> the stock's 63-trading-day return minus the index's over the same period.</li>
+<li><b>BB z (σ from mid):</b> (price − 20-day average) ÷ one standard deviation. 0 = on the middle band. ±1 = normal range. ±2 = on the outer bands. Beyond ±2 = outside the bands. Amber above 1, red above 2.</li>
+<li><b>BB %B:</b> (price − lower band) ÷ (upper − lower), Bollinger 20 days, 2 standard deviations. 0 = lower band, 1 = upper band.</li>
+<li><b>Win prob:</b> the blended probability that a trade ends in profit within 10 trading days after 0.4% costs, combined from five scenarios (history, random walk, momentum, market-led, mean reversion) with weights 30/15/20/20/15%.</li>
+<li><b>Edge (R):</b> average profit (positive) or loss (negative) per trade, in units of risk where 1R = entry − stop.</li>
+<li><b>Trades:</b> number of past occurrences of the setup in this stock’s history (sample size). Below 12–15 the statistic is unreliable and shrunk toward the average of all stocks.</li>
+<li><b>Lookback:</b> about 5 years of daily candles, up to 1,300 bars. Correlation 120 days, RS 63 days, RSI 14, ATR 14, moving averages 20/50/200.</li>
+<li><b>Volume and liquidity (all setups):</b> breakout needs volume ≥1.3× the 20-day average, pullback bounce ≥1.0×, intraday ≥1.2×. Stocks whose 20-day average traded value is below PKR 5m get no calls (the floor is set by MINTV in console.js and is my default, not a tested value; check it against your broker data).</li>
+<li><b>Setups:</b> Breakout (trend continuation) = close above the 20-day high on 1.3× volume in an uptrend. Pullback (trend continuation) = dip to the 20-day average in an uptrend with an up-day. Intraday = strong close near the day’s high on rising volume, tested on daily bars only.</li>
+<li><b>Calls:</b> BUY is issued when a setup fires, win prob and edge pass the filter, news is clear, and the scenarios do not conflict (mean reversion must not show under 40%). WATCH = a trigger is not met yet. EXIT / REDUCE = warning points for stocks you hold.</li>
+<li><b>Market hours (PKT, approximate):</b> Mon–Thu regular session about 09:32–15:30. Friday has two sessions with a Jumma break about 12:30–14:30. Confirm exact times on PSX notices. Prices outside these hours are the last close.</li>
+<li><b>v3.0 Accuracy Upgrades:</b> True Wilder-smoothed RSI(14), Wilder ATR(14), and ADX(14) trend-strength filter (≥20 for breakouts, ≥18 for pullbacks). Backtests execute at next-session open with gap-down stop slippage, exclude <code>WEAK</code>-regime trades from win-rate priors, and use a 600-path intraday-aware Monte Carlo simulation (checking daily high/low wicks). Stale or illiquid series are blocked automatically.</li>
+<li><b>Crypto Tab &amp; 6-Component Regime:</b> Scans 25 liquid Binance Spot pairs (free, keyless) and runs the 6-component Crypto Regime Analyzer (BTC Trend Structure 25%, Alt Breadth 20%, BTC Dominance 15%, Perpetual Funding 15%, Drawdown &amp; Volatility 15%, 30d Momentum Breadth 10%).</li>
+<li><b>Commodities Tab:</b> Scans 17 global Metals, Energy, and Agriculture futures via Yahoo Finance alongside DXY (US Dollar Index) and USD/PKR (with approximate PKR/tola conversion for Gold).</li>
+</ul>
+<p class="note"><b>Disclaimer.</b> These are educational statistics from historical data, not financial advice, not guarantees, and not a substitute for your own judgement or a licensed adviser.</p>
+</div></div>
+
+<div id="sm" hidden><div class="panel-box"><button id="smx" class="closeX">Close</button><div id="sm-body"></div></div></div>
+<div id="md" hidden><div class="panel-box"><button id="mx" class="closeX">Close</button><div id="mb"></div></div></div>
+<script src="pdf.min.js"></script>
+<script src="indicators.js"></script>
+<script src="console.js"></script>
+<script src="crypto.js"></script>
+<script src="commodities.js"></script>
+<script src="ui.js"></script>
+</body></html>

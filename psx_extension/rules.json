@@ -1,0 +1,4 @@
+[{"id":1,"priority":1,"action":{"type":"modifyHeaders","requestHeaders":[
+ {"header":"Referer","operation":"set","value":"https://dps.psx.com.pk/"},
+ {"header":"Origin","operation":"set","value":"https://dps.psx.com.pk"}]},
+ "condition":{"urlFilter":"||dps.psx.com.pk/","resourceTypes":["xmlhttprequest"]}}]

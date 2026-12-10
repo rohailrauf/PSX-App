@@ -1,0 +1,13 @@
+{
+  "appId": "com.psx.tradingconsole",
+  "appName": "PSX Trading Console",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "CapacitorCookies": {
+      "enabled": true
+    }
+  }
+}
