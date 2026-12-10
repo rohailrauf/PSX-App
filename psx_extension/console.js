@@ -278,8 +278,8 @@ async function connTest(){LG("INFO","=== connection test start (build "+BUILD+",
   const steps=[["home page (token)",()=>req("/")],["KSE-100 index page",()=>req("/indices/KSE100")],["OGDC history",()=>req("/historical",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"symbol=OGDC"})],["screener",()=>req("/screener")]];
   for(const[n,fn]of steps){try{await fn();LG("INFO","test OK: "+n)}catch(e){LG("ERROR","test FAILED: "+n+": "+e.message)}}
   LG("INFO","=== connection test end");showLog()}
-$("#dg").onclick=()=>{const open=$("#dp").hidden;$("#dp").hidden=!open;if(open)showLog()};
-$("#lt").onclick=()=>{$("#dp").hidden=false;connTest()};
+$("#dg").onclick=()=>{const open=$("#dp").hidden;$("#dpb").hidden=!open;$("#dp").hidden=!open;if(open)showLog()};
+$("#lt").onclick=()=>{$("#dpb").hidden=false;$("#dp").hidden=false;connTest()};
 $("#lcp").onclick=async()=>{const txt=LOGS.join("\n")||"Log is empty.";try{await navigator.clipboard.writeText(txt);$("#lcp").textContent="Copied ✓"}catch(e){$("#dp").hidden=false;$("#dp").textContent=txt;$("#st").textContent="Clipboard blocked: select the text in the log box and copy it."}setTimeout(()=>$("#lcp").textContent="Copy log",2000)};
 $("#ldl").onclick=()=>{const blob=new Blob([`PSX console build ${BUILD}\n`+(window.UI_OK?"ui.js loaded":"ui.js NOT loaded")+"\n"+LOGS.join("\n")],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="psx_log_"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".txt";a.click()};
 $("#lclr").onclick=()=>{LOGS.length=0;showLog()};
@@ -291,5 +291,5 @@ $("#pf_in").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{
   HOLDINGS={stamp:new Date().toLocaleDateString(),items};try{localStorage.setItem("psx_hold",JSON.stringify(HOLDINGS))}catch(x){}
   if(ALL.length){busy=true;$("#st").textContent="Loading your holdings…";await loadExtra();busy=false;rows=compute();draw();$("#st").textContent="Portfolio attached: "+items.map(x=>x.sym).join(", ")}else $("#st").textContent="Portfolio attached ("+items.length+" stocks). It will appear when the scan finishes."}
   catch(err){busy=false;$("#st").innerHTML=`<span class="dn">Could not read the PDF: ${esc(err.message)}</span>`}e.target.value=""};
-$("#pc").onclick=()=>{HOLDINGS={stamp:"",items:[]};localStorage.removeItem("psx_hold");rows.forEach(r=>r.held=null);if(ALL.length){rows=compute();draw()}else drawPortfolio()};
+$("#pc").onclick=()=>{if(HOLDINGS.items.length&&!confirm("Clear your saved portfolio holdings?"))return;HOLDINGS={stamp:"",items:[]};localStorage.removeItem("psx_hold");rows.forEach(r=>r.held=null);if(ALL.length){rows=compute();draw()}else drawPortfolio()};
 if(typeof module==="undefined")scan();

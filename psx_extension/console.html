@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161b22" media="(prefers-color-scheme: dark)">
 <title>PSX Trading Console</title><link rel="stylesheet" href="console.css"></head>
 <body>
 <header class="top">
   <div class="row">
     <span class="brand">Trading Console <span class="note">v3.0</span></span>
-    <nav class="tabs" id="market_tabs">
-      <button class="tab-btn active" data-tab="psx">PSX Equities</button>
-      <button class="tab-btn" data-tab="crypto">Crypto</button>
-      <button class="tab-btn" data-tab="commodities">Commodities</button>
+    <nav class="tabs" id="market_tabs" role="tablist" aria-label="Markets">
+      <button class="tab-btn active" data-tab="psx" role="tab" aria-selected="true">PSX Equities</button>
+      <button class="tab-btn" data-tab="crypto" role="tab" aria-selected="false">Crypto</button>
+      <button class="tab-btn" data-tab="commodities" role="tab" aria-selected="false">Commodities</button>
     </nav>
     <span id="cb_idx"></span><span id="cb_ses"></span><span id="cb_cnt"></span>
     <span id="cb_ref" class="muted"></span>
@@ -20,7 +22,8 @@
     <label>Every <select id="iv"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
     <label>Buy filter <select id="sg"><option value="strict">Strict</option><option value="balanced" selected>Balanced</option><option value="aggressive">Aggressive</option></select></label>
     <label><span id="cap_lbl">Account (PKR)</span> <input type="number" id="cap" value="1000000" step="10000" style="width:130px"></label>
-    <input type="search" id="q" placeholder="Search symbol…">
+    <input type="search" id="q" placeholder="Search symbol…" aria-label="Search symbol" autocomplete="off" spellcheck="false">
+    <button id="view_tgl" class="ghost">Table view</button>
     <button id="csv" class="ghost">Export CSV</button>
     <button id="mtd" class="ghost">Methodology</button>
     <button id="stg" class="ghost">Settings</button>
@@ -31,22 +34,23 @@
     <input type="checkbox" id="mo" hidden>
   </div>
   <div id="chips" class="chips"></div>
-  <div id="stale" hidden></div>
+  <div id="stale" hidden aria-live="polite"></div>
 </header>
-<div id="st">Starting…</div>
+<div id="st" aria-live="polite">Starting…</div>
 <div id="cd" class="note" style="margin:4px 14px 0"></div>
 <details class="panel"><summary>Engine notes and banner</summary><div id="rg" class="card"></div></details>
-<div id="dpb" style="margin:8px 14px"><button id="lt">Run connection test</button> <button id="lcp" class="ghost">Copy log</button> <button id="ldl" class="ghost">Download log</button> <button id="lclr" class="ghost">Clear</button> <span id="build" class="note"></span></div>
+<div id="dpb" hidden style="margin:8px 14px"><button id="lt">Run connection test</button> <button id="lcp" class="ghost">Copy log</button> <button id="ldl" class="ghost">Download log</button> <button id="lclr" class="ghost">Clear</button> <span id="build" class="note"></span></div>
 <pre id="dp" hidden style="margin:0 14px 8px;white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px"></pre>
 <main>
   <div id="pf" class="card"></div>
   <p id="cnt"></p>
+  <div id="cards" class="cards" hidden></div>
   <div class="wrap"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
   <p class="note">Win prob, edge and scenarios are statistics from past daily data. They are not predictions or financial advice.</p>
 </main>
 
-<div id="dr" hidden><div class="panel-box"><button id="drx" class="closeX">Close</button><div id="dr-body"></div></div></div>
-<div id="me" hidden><div class="panel-box"><button id="mex" class="closeX">Close</button>
+<div id="dr" hidden role="dialog" aria-modal="true"><div class="panel-box"><button id="drx" class="closeX">Close</button><div id="dr-body"></div></div></div>
+<div id="me" hidden role="dialog" aria-modal="true"><div class="panel-box"><button id="mex" class="closeX">Close</button>
 <h2>Methodology and formulas</h2>
 <ul>
 <li><b>Market state (KSE-100):</b> the index is built from its own daily and weekly data. Eight checks: 4 on daily (price vs 50-day, 20 over 50-day, price vs 200-day, RSI above 50) and 4 on weekly (price vs 20-week, 10-week over 20-week, price vs 40-week, weekly RSI above 50). 6+ = BULL, 4–5 = NEUTRAL, 3 or fewer = WEAK. The market state is information only: it does not block or resize buy calls. Use RS vs idx % to see whether a stock is beating the index.</li>
@@ -70,8 +74,8 @@
 <p class="note"><b>Disclaimer.</b> These are educational statistics from historical data, not financial advice, not guarantees, and not a substitute for your own judgement or a licensed adviser.</p>
 </div></div>
 
-<div id="sm" hidden><div class="panel-box"><button id="smx" class="closeX">Close</button><div id="sm-body"></div></div></div>
-<div id="md" hidden><div class="panel-box"><button id="mx" class="closeX">Close</button><div id="mb"></div></div></div>
+<div id="sm" hidden role="dialog" aria-modal="true"><div class="panel-box"><button id="smx" class="closeX">Close</button><div id="sm-body"></div></div></div>
+<div id="md" hidden role="dialog" aria-modal="true"><div class="panel-box"><button id="mx" class="closeX">Close</button><div id="mb"></div></div></div>
 <script src="pdf.min.js"></script>
 <script src="indicators.js"></script>
 <script src="console.js"></script>

@@ -1,19 +1,33 @@
 /* Mobile-first responsive enhancements for Capacitor Android */
 body {
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom));
 }
 
 .mobile-controls {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .mobile-controls summary {
   cursor: pointer;
-  color: var(--mu);
-  font-size: 12px;
+  color: var(--tx);
+  font-size: 12.5px;
   font-weight: 600;
   list-style: none;
-  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 7px;
+  background: var(--bg);
+}
+.mobile-controls summary::before {
+  content: "▸";
+  font-size: 11px;
+  color: var(--mu);
+}
+.mobile-controls[open] summary::before {
+  content: "▾";
 }
 
 .bottom-tabs {
@@ -21,11 +35,25 @@ body {
 }
 
 @media (max-width: 760px) {
+  body {
+    font-size: 14px;
+  }
   header.top {
     padding: 8px 10px;
   }
   header.top .tabs {
     display: none;
+  }
+  .row {
+    gap: 6px 8px;
+  }
+  #cb_idx, #cb_ses, #cb_cnt, #cb_ref {
+    white-space: normal;
+    font-size: 12.5px;
+  }
+  #q {
+    flex: 1 1 130px;
+    min-width: 0;
   }
   .bottom-tabs {
     position: fixed;
@@ -34,17 +62,18 @@ body {
     bottom: 0;
     z-index: 40;
     display: flex;
+    gap: 6px;
     justify-content: space-around;
     align-items: center;
     background: var(--card);
     border-top: 1px solid var(--bd);
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.16);
   }
   .bottom-tabs .tab-btn {
     flex: 1;
-    min-height: 42px;
-    font-size: 13px;
+    min-height: 46px;
+    font-size: 13.5px;
     text-align: center;
     border-radius: 8px;
   }
@@ -53,34 +82,38 @@ body {
   input[type="number"],
   input[type="search"],
   input[type="text"] {
-    min-height: 38px;
+    min-height: 40px;
     font-size: 14px;
   }
   .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
+    padding: 2px 10px 6px 0;
   }
   .chip {
     flex: 0 0 auto;
-    min-height: 34px;
+    min-height: 38px;
+    padding: 6px 12px;
   }
   main {
-    padding: 8px 8px 76px;
+    padding: 8px 10px calc(96px + env(safe-area-inset-bottom));
+  }
+  .cards {
+    grid-template-columns: 1fr;
   }
   .wrap {
     max-height: none;
   }
   table {
-    font-size: 12px;
+    font-size: 12.5px;
   }
   th,
   td {
-    padding: 6px 7px;
+    padding: 7px 8px;
   }
   #dr .panel-box {
     width: 100%;
-    padding: 14px 14px calc(76px + env(safe-area-inset-bottom));
+    padding: 14px 14px calc(88px + env(safe-area-inset-bottom));
   }
 }
